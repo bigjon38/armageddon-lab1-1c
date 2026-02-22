@@ -1,11 +1,11 @@
 variable "aws_region" {
-  description = "AWS Region for the Chewbacca fleet to patrol."
+  description = "AWS Region for the armageddon fleet to patrol."
   type        = string
   default     = "us-east-1"
 }
 
 variable "project_name" {
-  description = "Prefix for naming. Students should change from 'chewbacca' to their own."
+  description = "Prefix for naming. Students should change from 'armageddon' to their own."
   type        = string
   default     = "armageddon"
 }
@@ -61,7 +61,7 @@ variable "db_instance_class" {
 variable "db_name" {
   description = "Initial database name."
   type        = string
-  default     = "lab-mysql" # Students can change
+  default     = "armageddon_rds01" # Students can change
 }
 
 variable "db_username" {
@@ -84,13 +84,13 @@ variable "sns_email_endpoint" {
 }
 
 variable "domain_name" {
-  description = "Base domain students registered (e.g., chewbacca-growl.com)."
+  description = "Base domain students registered (e.g., armageddon.click)."
   type        = string
-  default     = "chewbacca-growl.com"
+  default     = "armageddon.click"
 }
 
 variable "app_subdomain" {
-  description = "App hostname prefix (e.g., app.chewbacca-growl.com)."
+  description = "App hostname prefix (e.g., app.armageddon.click)."
   type        = string
   default     = "app"
 }
@@ -99,6 +99,11 @@ variable "certificate_validation_method" {
   description = "ACM validation method. Students can do DNS (Route53) or EMAIL."
   type        = string
   default     = "DNS"
+}
+
+variable "create_certificate" {
+  type    = bool
+  default = true
 }
 
 variable "enable_waf" {
@@ -131,14 +136,14 @@ variable "manage_route53_in_terraform" {
   default     = false
 }
 
-variable "team_subdomain" {
-  description = "Your delegated subdomain, e.g. alice.tetsuzai-kube.com"
-  type        = string
-}
+# variable "team_subdomain" {
+#   description = "Your delegated subdomain, e.g. armageddon.click"
+#   type        = string
+# }
 variable "route53_hosted_zone_id" {
   description = "If manage_route53_in_terraform=false, provide existing Hosted Zone ID for domain."
   type        = string
-  default     = "" # TODO: student supplies
+  default     = "Z06724551582NSZYHL2EP" # TODO: student supplies
 }
 
 variable "enable_alb_access_logs" {

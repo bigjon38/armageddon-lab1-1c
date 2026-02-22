@@ -3,14 +3,23 @@
 ############################################
 
 locals {
-  # Explanation: Chewbacca needs a home planet—Route53 hosted zone is your DNS territory.
-  chewbacca_zone_name = var.domain_name
+  # Explanation: armageddon needs a home planet—Route53 hosted zone is your DNS territory.
+  armageddon_zone_name = var.domain_name
 
   # Explanation: Use either Terraform-managed zone or a pre-existing zone ID (students choose their destiny).
-  chewbacca_zone_id = var.manage_route53_in_terraform ? aws_route53_zone.chewbacca_zone01[0].zone_id : var.route53_hosted_zone_id
+  armageddon_zone_id = var.manage_route53_in_terraform ? aws_route53_zone.armageddon_zone01[0].zone_id : var.route53_hosted_zone_id
 
-  # Explanation: This is the app address that will growl at the galaxy (app.chewbacca-growl.com).
-  chewbacca_app_fqdn = "${var.app_subdomain}.${var.domain_name}"
+  # Explanation: This is the app address that will growl at the galaxy (app.armageddon-growl.com).
+  # armageddon_app_fqdn = "${var.app_subdomain}.${var.domain_name}"
+}
+
+
+
+locals {
+  created_cert_arn  = try(aws_acm_certificate_validation.armageddon_acm_validation01.certificate_arn, null)
+  existing_cert_arn = try(data.aws_acm_certificate.existing[0].arn, null)
+
+  certificate_arn = coalesce(local.created_cert_arn, local.existing_cert_arn)
 }
 
 ############################################
@@ -18,24 +27,37 @@ locals {
 ############################################
 
 # Explanation: A hosted zone is like claiming Kashyyyk in DNS—names here become law across the galaxy.
-resource "aws_route53_zone" "chewbacca_zone01" {
+resource "aws_route53_zone" "armageddon_zone01" {
   count = var.manage_route53_in_terraform ? 1 : 0
 
-  name = local.chewbacca_zone_name
+  name = local.armageddon_zone_name
 
   tags = {
     Name = "${var.project_name}-zone01"
   }
 }
 
+data "aws_acm_certificate" "existing" {
+  count = var.create_certificate ? 0 : 1
+
+  domain      = local.armageddon_zone_name
+  statuses    = ["ISSUED"]
+  most_recent = true
+}
+
+data "aws_acm_certificate" "amazon_issued" {
+  domain      = "armageddon.click"
+  types       = ["AMAZON_ISSUED"]
+  most_recent = true
+}
 ############################################
 # ACM DNS Validation Records
 ############################################
 
-# Explanation: ACM asks “prove you own this planet”—DNS validation is Chewbacca roaring in the right place.
-resource "aws_route53_record" "chewbacca_acm_validation_records01" {
+# Explanation: ACM asks “prove you own this planet”—DNS validation is armageddon roaring in the right place.
+resource "aws_route53_record" "armageddon_acm_validation_records01" {
   for_each = var.certificate_validation_method == "DNS" ? {
-    for dvo in aws_acm_certificate.chewbacca_acm_cert01.domain_validation_options :
+    for dvo in aws_acm_certificate.armageddon_acm_cert01.domain_validation_options :
     dvo.domain_name => {
       name   = dvo.resource_record_name
       type   = dvo.resource_record_type
@@ -43,7 +65,7 @@ resource "aws_route53_record" "chewbacca_acm_validation_records01" {
     }
   } : {}
 
-  zone_id = local.chewbacca_zone_name
+  zone_id = local.armageddon_zone_id
   name    = each.value.name
   type    = each.value.type
   ttl     = 60
@@ -51,17 +73,25 @@ resource "aws_route53_record" "chewbacca_acm_validation_records01" {
   records = [each.value.record]
 }
 
-# Explanation: This ties the “proof record” back to ACM—Chewbacca gets his green checkmark for TLS.
-resource "aws_acm_certificate_validation" "chewbacca_acm_validation01_dns_bonus" {
-  count = var.certificate_validation_method == "DNS" ? 1 : 0
+# resource "aws_route53_record" "armageddon_alias" {
+#   zone_id = local.armageddon_zone_id
+#   name    = var.domain_name
+#   type    = "A"
 
-  certificate_arn = aws_acm_certificate.chewbacca_acm_cert01.arn
+#   alias {
+#     name                   = aws_lb.armageddon_alb.dns_name
+#     zone_id                = aws_lb.armageddon_alb.zone_id
+#     evaluate_target_health = true
+#   }
+# }
+# Explanation: This ties the “proof record” back to ACM—armageddon gets his green checkmark for TLS.
+# resource "aws_acm_certificate_validation" "armageddon_acm_validation01_dns_bonus" {
+#   count = var.certificate_validation_method == "DNS" ? 1 : 0
 
-  validation_record_fqdns = [
-    for r in aws_route53_record.chewbacca_acm_validation_records01 : r.fqdn
-  ]
-}
+#   certificate_arn = aws_acm_certificate.armageddon_acm_cert01.arn
 
-resource "aws_route53_zone" "team_zone" {
-  name = var.team_subdomain
-}
+#   validation_record_fqdns = [
+#     for r in aws_route53_record.armageddon_acm_validation_records01 : r.fqdn
+#   ]
+# }
+
